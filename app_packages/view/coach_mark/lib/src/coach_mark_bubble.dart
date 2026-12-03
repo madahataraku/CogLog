@@ -46,13 +46,14 @@ final class CoachMarkBubble extends StatelessWidget {
   /// 閉じたときの理由通知。
   final ValueChanged<CoachMarkDismissReason> onDismiss;
 
-  /// 主ボタン 1 個分の概算高さ（帯が狭いとき本文／全体スクロールの判定に使う）。
-  static const double _primaryButtonBlock = 48;
+  /// 本文領域に最低限残す行数（タイトル＋本文の読み取り用）。
+  static const int _minTextLines = 2;
 
   /// 文言と主／副ボタンを描く。
   ///
   /// 親帯の高さ上限と画面高さの約半分の小さい方に収める。
-  /// 帯に余裕があれば本文だけスクロールしてボタンを残し、足りなければ全体をスクロールする。
+  /// ボタン列は実測の高さで下に固定し、本文だけをスクロールする。
+  /// ボタン列が大きすぎるときも本文の最低高さは残し、ボタン列側をスクロールさせる。
   ///
   /// Example:
   /// ```dart
@@ -62,6 +63,7 @@ final class CoachMarkBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final secondary = step.secondaryLabel;
     final screen = MediaQuery.sizeOf(context);
+    final textScaler = MediaQuery.textScalerOf(context);
     return LayoutBuilder(
       builder: (context, constraints) {
         final maxWidth = math.min(
@@ -77,15 +79,14 @@ final class CoachMarkBubble extends StatelessWidget {
           0.0,
           math.min(screen.height * 0.45, parentMax) - padding * 2,
         );
-        final buttonBlock =
-            _primaryButtonBlock +
-            (secondary != null ? _primaryButtonBlock + padding : 0) +
-            padding;
-        // ボタン列＋枠内余白を残せるときだけ本文固定スクロール。足りなければ全体スクロール。
-        final pinButtons = outerMax >= buttonBlock + padding * 2;
-        final textMax = pinButtons
-            ? math.max(0.0, outerMax - padding * 2 - buttonBlock)
-            : 0.0;
+        final innerMax = math.max(0.0, outerMax - padding * 2);
+        // 本文とボタン列の間隔を除いた配分可能高さ。極端に狭いときは本文とボタン列を半々にする。
+        final available = math.max(0.0, innerMax - padding);
+        final textReserve = math.min(
+          textScaler.scale(24) * _minTextLines,
+          available / 2,
+        );
+        final footerMax = available - textReserve;
 
         final buttons = <Widget>[
           if (secondary != null)
@@ -99,35 +100,6 @@ final class CoachMarkBubble extends StatelessWidget {
             child: Text(step.primaryLabel),
           ),
         ];
-
-        final Widget body = pinButtons
-            ? Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: padding,
-                children: [
-                  ConstrainedBox(
-                    constraints: BoxConstraints(maxHeight: textMax),
-                    child: SingleChildScrollView(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        spacing: padding,
-                        children: [Text(step.title), Text(step.body)],
-                      ),
-                    ),
-                  ),
-                  ...buttons,
-                ],
-              )
-            : SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: padding,
-                  children: [Text(step.title), Text(step.body), ...buttons],
-                ),
-              );
 
         return Semantics(
           label: step.title,
@@ -146,7 +118,34 @@ final class CoachMarkBubble extends StatelessWidget {
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(padding),
-                  child: body,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: padding,
+                    children: [
+                      Flexible(
+                        child: SingleChildScrollView(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: padding,
+                            children: [Text(step.title), Text(step.body)],
+                          ),
+                        ),
+                      ),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(maxHeight: footerMax),
+                        child: SingleChildScrollView(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: padding,
+                            children: buttons,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
