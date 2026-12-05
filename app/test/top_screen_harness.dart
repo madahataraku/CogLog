@@ -13,6 +13,7 @@ import 'package:infra_health_body_metrics_testing/infra_health_body_metrics_test
 import 'package:infra_injection/infra_injection.dart';
 import 'package:infra_meter_photo_testing/infra_meter_photo_testing.dart';
 import 'package:infra_on_device_llm_testing/infra_on_device_llm_testing.dart';
+import 'package:screen_feature_exercise_history/src/viewmodel/exercise_history_screen_view_model.dart';
 import 'package:screen_injection/screen_injection.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:usecase_generate_top_advice_impl/usecase_generate_top_advice_impl.dart';
@@ -36,11 +37,15 @@ const _completedTutorialProgressJson = {
 };
 
 /// トップ画面を、テスト用の履歴付きで起動する。
+///
+/// [exerciseHistoryClock] を渡すと運動履歴カレンダーの当月を固定する。
+/// Golden が [DateTime.now] で月ごとにずれないようにする。
 Future<ScreenGraph> pumpTopScreen(
   WidgetTester tester, {
   List<ExerciseHistory> histories = const [],
   SharedPreferences? preferences,
   LoadTrendsUsecase? loadTrends,
+  DateTime Function()? exerciseHistoryClock,
 }) async {
   final stored = preferences ?? await _newPreferences();
   await _seedCompletedTutorialProgress(stored);
@@ -79,6 +84,8 @@ Future<ScreenGraph> pumpTopScreen(
           loadTrends: loadTrends,
         ),
         ...screenOverrides(screens),
+        if (exerciseHistoryClock != null)
+          exerciseHistoryClockProvider.overrideWithValue(exerciseHistoryClock),
       ],
       child: Application(router: screens.router),
     ),
