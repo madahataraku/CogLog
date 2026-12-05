@@ -44,6 +44,7 @@ dev_dependencies:
   infra_health_body_metrics_testing: any
   infra_meter_photo_testing: any
   infra_on_device_llm_testing: any
+  screen_feature_exercise_history: any
   screen_feature_main: any
   screen_feature_top: any
   usecase_generate_top_advice_impl: any

@@ -120,6 +120,7 @@ Widget _wrap(Widget child) => ShellTabIndexScope(
 );
 
 List<Override> _monthOverrides(FixedExerciseHistoryRepository histories) => [
+  exerciseHistoryClockProvider.overrideWithValue(() => DateTime(2026, 11, 10)),
   LoadExerciseHistoryMonthUsecase.provider.overrideWith(
     (ref) => LoadExerciseHistoryMonthUsecaseImpl(histories: histories),
   ),
@@ -208,6 +209,9 @@ void main() {
     await _prepareSurface(tester);
     final container = ProviderContainer(
       overrides: [
+        exerciseHistoryClockProvider.overrideWithValue(
+          () => DateTime(2026, 11, 10),
+        ),
         LoadExerciseHistoryMonthUsecase.provider.overrideWith(
           (ref) => _FailingLoadMonth(),
         ),

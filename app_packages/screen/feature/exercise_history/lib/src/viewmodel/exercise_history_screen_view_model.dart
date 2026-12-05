@@ -21,6 +21,19 @@ import 'state/exercise_history_screen_state.dart';
 
 part 'exercise_history_screen_view_model.action.dart';
 
+/// 運動履歴カレンダーの当月判定に使う時計。
+///
+/// Golden / Widget テストで差し替え、[DateTime.now] 依存の月ずれを防ぐ。
+///
+/// Example:
+/// ```dart
+/// exerciseHistoryClockProvider.overrideWithValue(() => DateTime(2026, 11, 10));
+/// ```
+@visibleForTesting
+final exerciseHistoryClockProvider = Provider<DateTime Function()>(
+  (ref) => DateTime.now,
+);
+
 /// 運動履歴カレンダーの状態と表示。
 ///
 /// Example:
@@ -38,7 +51,8 @@ final class ExerciseHistoryScreenViewModel {
   static final provider = Provider.autoDispose<ExerciseHistoryScreenViewModel>(
     (ref) {
       ref.watch(appDataImportRefreshProvider);
-      final now = DateTime.now();
+      final clock = ref.watch(exerciseHistoryClockProvider);
+      final now = clock();
       final result = ExerciseHistoryScreenViewModel._(
         state: MutableStateStream(
           ExerciseHistoryScreenState.initial(year: now.year, month: now.month),
@@ -53,7 +67,7 @@ final class ExerciseHistoryScreenViewModel {
         tutorialSession: ref.watch(tutorialRuntimeSessionProvider),
         navigation: ref.watch(screenNavigationProvider),
         stateToEntity: const ExerciseHistoryStateToEntityDelegate(),
-        clock: DateTime.now,
+        clock: clock,
       );
       ref.onDispose(() {
         unawaited(result._close());
@@ -62,6 +76,7 @@ final class ExerciseHistoryScreenViewModel {
     },
     dependencies: [
       appDataImportRefreshProvider,
+      exerciseHistoryClockProvider,
       LoadExerciseHistoryMonthUsecase.provider,
       EvaluateTutorialContextUsecase.provider,
       MarkTutorialContextSeenUsecase.provider,

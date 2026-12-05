@@ -99,6 +99,8 @@ void main() {
       tester,
       tab: '運動履歴',
       golden: 'goldens/main_shell_exercise_history.png',
+      // カレンダー月が DateTime.now 依存でずれないよう、推移 Golden と同じ日に固定する。
+      exerciseHistoryClock: () => DateTime(2026, 11, 10),
     );
   });
 
@@ -116,6 +118,7 @@ Future<void> _pumpTabGolden(
   required String tab,
   required String golden,
   LoadTrendsUsecase? loadTrends,
+  DateTime Function()? exerciseHistoryClock,
 }) async {
   debugDefaultTargetPlatformOverride = TargetPlatform.android;
   tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
@@ -128,7 +131,11 @@ Future<void> _pumpTabGolden(
   addTearDown(tester.view.resetDevicePixelRatio);
 
   try {
-    await pumpTopScreen(tester, loadTrends: loadTrends);
+    await pumpTopScreen(
+      tester,
+      loadTrends: loadTrends,
+      exerciseHistoryClock: exerciseHistoryClock,
+    );
     await tester.tap(find.text(tab).last);
     // メーター記録のカメラ初期化中は progress が回り続けるため settle しない。
     // 推移タブは Syncfusion チャートがあるので、残 Timer を捨てるまで待つ。
